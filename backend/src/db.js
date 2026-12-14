@@ -40,9 +40,6 @@ db.exec(`
   )
 `);
 
-// Disponibiliza o banco para os outros arquivos
-module.exports = db;
-
 db.exec(`
   CREATE TABLE IF NOT EXISTS pagamentos (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -52,3 +49,25 @@ db.exec(`
     forma_pagamento TEXT
   )
 `);
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS usuarios (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nome TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    senha_hash TEXT NOT NULL,
+    perfil TEXT NOT NULL CHECK (perfil IN ('admin', 'operador'))
+  )
+`);
+
+// Cria a tabela de sessões (cada login gera um token com validade)
+db.exec(`
+  CREATE TABLE IF NOT EXISTS sessoes (
+    token      TEXT    PRIMARY KEY,
+    usuario_id INTEGER NOT NULL REFERENCES usuarios(id),
+    expira_em  TEXT    NOT NULL
+  )
+`);
+
+// Disponibiliza o banco para os outros arquivos
+module.exports = db;

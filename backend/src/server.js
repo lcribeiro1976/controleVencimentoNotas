@@ -3,6 +3,10 @@ const express = require('express');
 
 const db = require('./db');
 
+const crypto = require('node:crypto');
+
+const { conferirSenha } = require('./seguranca');
+
 const { documentoValido, emailValido, somenteDigitos, dataValida, paraCentavos } = require('./validacoes');
 
 // Cria uma instância do aplicativo Express
@@ -10,6 +14,44 @@ const app = express();
 
 // Permite que a API aceite requisições com corpo em formato JSON
 app.use(express.json());
+
+// ---------- Autenticação ----------
+
+// Rotas que funcionam sem login
+const rotasPublicas = ['/api/login', '/api/saude'];
+
+function autenticar(req, res, next) {
+  if (rotasPublicas.includes(req.path)) return next();
+
+  const cabecalho = req.headers.authorization || '';
+  const token = cabecalho.startsWith('Bearer ') ? cabecalho.slice(7) : '';
+
+  const usuario = db.prepare(`
+    SELECT u.id, u.nome, u.email, u.perfil
+    FROM sessoes s
+    JOIN usuarios u ON u.id = s.usuario_id
+    WHERE s.token = ? AND s.expira_em > datetime('now')
+  `).get(token);
+
+  if (!usuario) return res.status(401).json({ erro: 'Faça login para continuar.' });
+
+  req.usuario = usuario;
+  req.token = token;
+  next();
+}
+
+app.use(autenticar);
+
+// Quem está logado?
+app.get('/api/eu', (req, res) => res.json(req.usuario));
+
+// Só deixa passar quem tem perfil admin
+function exigirAdmin(req, res, next) {
+  if (req.usuario.perfil !== 'admin') {
+    return res.status(403).json({ erro: 'Apenas administradores podem fazer isso.' });
+  }
+  next();
+}
 
 // Valida e limpa os dados de um cliente.
 // Devolve { erro } se algo estiver errado, ou { dados } com os dados prontos para gravar.
@@ -106,7 +148,7 @@ app.put('/api/clientes/:id', (req, res) => {
 });
 
 // Apaga um cliente
-app.delete('/api/clientes/:id', (req, res) => {
+app.delete('/api/clientes/:id', exigirAdmin, (req, res) => {
   const resultado = db.prepare('DELETE FROM clientes WHERE id = ?').run(req.params.id);
 
   if (resultado.changes === 0) {
@@ -187,7 +229,7 @@ app.get('/api/notas', (req, res) => {
   res.json(notas);
 });
 
-app.patch('/api/notas/:id/cancelar', (req, res) => {
+app.patch('/api/notas/:id/cancelar', exigirAdmin, (req, res) => {
   const resultado = db.prepare('UPDATE notas SET cancelada = 1 WHERE id = ?').run(req.params.id);
   if (resultado.changes === 0) {
     return res.status(404).json({ erro: 'Nota não encontrada.' });
@@ -226,6 +268,34 @@ app.post('/api/notas/:id/pagamentos', (req, res) => {
   `).run(nota.id, dataPagamento, valorCentavos, formaPagamento);
 
   res.status(201).json(db.prepare('SELECT * FROM pagamentos WHERE id = ?').get(resultado.lastInsertRowid));
+});
+
+// ---------- Login ----------
+
+app.post('/api/login', (req, res) => {                                      
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const senha = String(req.body.senha || '');
+
+  const usuario = db.prepare('SELECT * FROM usuarios WHERE email = ?').get(email);
+  if (!usuario || !conferirSenha(senha, usuario.senha_hash)) {
+    return res.status(401).json({ erro: 'E-mail ou senha inválidos.' });
+  }
+
+  const token = crypto.randomBytes(32).toString('hex');
+  db.prepare(`
+    INSERT INTO sessoes (token, usuario_id, expira_em)
+    VALUES (?, ?, datetime('now', '+8 hours'))
+  `).run(token, usuario.id);
+
+  res.json({
+    token,
+    usuario: { id: usuario.id, nome: usuario.nome, email: usuario.email, perfil: usuario.perfil },
+  });
+});
+
+app.post('/api/logout', (req, res) => {
+  db.prepare('DELETE FROM sessoes WHERE token = ?').run(req.token);
+  res.status(204).end();
 });
 
 // Inicia o servidor na porta 3001

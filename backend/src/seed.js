@@ -1,6 +1,8 @@
 // Popula o banco com clientes de exemplo (dados fictícios, documentos válidos)
 const db = require('./db');
 
+const { gerarHash } = require('./seguranca');
+
 const inserir = db.prepare(
   'INSERT OR IGNORE INTO clientes (nome, documento, email, telefone) VALUES (?, ?, ?, ?)'
 );
@@ -62,3 +64,20 @@ if (total === 0) {
 }
 
 console.log(`${clientes.length} clientes de exemplo processados.`);
+
+const inserirUsuario = db.prepare(`
+  INSERT OR IGNORE INTO usuarios (nome, email, senha_hash, perfil)
+  VALUES (?, ?, ?, ?)
+`);
+
+// [nome, e-mail, senha, perfil] — dados fictícios, só para desenvolvimento
+const usuarios = [
+  ['Administrador', 'admin@exemplo.com', 'admin123', 'admin'],
+  ['Operador', 'operador@exemplo.com', 'operador123', 'operador'],
+];
+
+for (const [nome, email, senha, perfil] of usuarios) {
+  inserirUsuario.run(nome, email, gerarHash(senha), perfil);
+}
+
+console.log('Usuários de exemplo inseridos.');
