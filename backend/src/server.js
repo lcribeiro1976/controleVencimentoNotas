@@ -165,15 +165,23 @@ app.post('/api/notas', (req, res) => {
 app.get('/api/notas', (req, res) => {
   const notas = db.prepare(`
     SELECT n.*, c.nome AS cliente_nome,
+      COALESCE(p.pago, 0) AS valor_pago_centavos,
+      n.valor_centavos - COALESCE(p.pago, 0) AS saldo_centavos,
       CAST(julianday(n.data_vencimento) - julianday(date('now', 'localtime')) AS INTEGER) AS dias_para_vencer,
       CASE
         WHEN n.cancelada = 1 THEN 'cancelada'
+        WHEN COALESCE(p.pago, 0) >= n.valor_centavos THEN 'paga'
         WHEN n.data_vencimento < date('now', 'localtime') THEN 'vencida'
         WHEN n.data_vencimento <= date('now', 'localtime', '+7 days') THEN 'a_vencer'
         ELSE 'em_aberto'
       END AS status
     FROM notas n
     JOIN clientes c ON c.id = n.cliente_id
+    LEFT JOIN (
+      SELECT nota_id, SUM(valor_centavos) AS pago
+      FROM pagamentos
+      GROUP BY nota_id
+    ) p ON p.nota_id = n.id
     ORDER BY n.data_vencimento
   `).all();
   res.json(notas);
@@ -185,6 +193,39 @@ app.patch('/api/notas/:id/cancelar', (req, res) => {
     return res.status(404).json({ erro: 'Nota não encontrada.' });
   }
   res.json(db.prepare('SELECT * FROM notas WHERE id = ?').get(req.params.id));
+});
+
+// ---------- Pagamentos ----------
+
+app.post('/api/notas/:id/pagamentos', (req, res) => {
+  const nota = db.prepare('SELECT * FROM notas WHERE id = ?').get(req.params.id);
+  if (!nota) return res.status(404).json({ erro: 'Nota não encontrada.' });
+  if (nota.cancelada === 1) return res.status(400).json({ erro: 'Não é possível pagar uma nota cancelada.' });
+
+  const dataPagamento = req.body.data_pagamento;
+  const valorCentavos = paraCentavos(req.body.valor);
+  const formaPagamento = String(req.body.forma_pagamento || '').trim() || null;
+
+  if (!dataValida(dataPagamento)) return res.status(400).json({ erro: 'Data de pagamento inválida (use AAAA-MM-DD).' });
+  if (!(valorCentavos > 0)) return res.status(400).json({ erro: 'O valor deve ser maior que zero.' });
+
+  const { pago } = db.prepare(
+    'SELECT COALESCE(SUM(valor_centavos), 0) AS pago FROM pagamentos WHERE nota_id = ?'
+  ).get(nota.id);
+  const saldo = nota.valor_centavos - pago;
+
+  if (saldo === 0) return res.status(400).json({ erro: 'Esta nota já está totalmente paga.' });
+  if (valorCentavos > saldo) {
+    const saldoTexto = (saldo / 100).toFixed(2).replace('.', ',');
+    return res.status(400).json({ erro: `O valor ultrapassa o saldo da nota (R$ ${saldoTexto}).` });
+  }
+
+  const resultado = db.prepare(`
+    INSERT INTO pagamentos (nota_id, data_pagamento, valor_centavos, forma_pagamento)
+    VALUES (?, ?, ?, ?)
+  `).run(nota.id, dataPagamento, valorCentavos, formaPagamento);
+
+  res.status(201).json(db.prepare('SELECT * FROM pagamentos WHERE id = ?').get(resultado.lastInsertRowid));
 });
 
 // Inicia o servidor na porta 3001

@@ -41,4 +41,24 @@ for (const nota of notas) inserirNota.run(...nota);
 
 console.log('Notas de exemplo inseridas.');
 
+const { total } = db.prepare('SELECT COUNT(*) AS total FROM pagamentos').get();
+
+if (total === 0) {
+  const inserirPagamento = db.prepare(`
+    INSERT INTO pagamentos (nota_id, data_pagamento, valor_centavos, forma_pagamento)
+    VALUES (?, date('now', 'localtime', ?), ?, ?)
+  `);
+
+  // [nota_id, data do pagamento, valor em centavos, forma]
+  const pagamentos = [
+    [4, '-2 days', 89990, 'Pix'],    // NF-004 paga por inteiro → paga
+    [2, '-1 days', 50000, 'Boleto'], // NF-002 paga em parte → continua a_vencer
+  ];
+
+  for (const pagamento of pagamentos) inserirPagamento.run(...pagamento);
+  console.log('Pagamentos de exemplo inseridos.');
+} else {
+  console.log('Pagamentos já existem, nada a fazer.');
+}
+
 console.log(`${clientes.length} clientes de exemplo processados.`);

@@ -1,46 +1,26 @@
 npm run dev
 
-
-
 conectar o banco: node --watch src/server.js
-
-
 
 link: http://localhost:3001/api/clientes
 
-
-
 POST (INSERT): curl -i -X POST http://localhost:3001/api/clientes -H "Content-Type: application/json" -d '{"nome":"Carlos Mendes","documento":"77788899900","email":"carlos@email.com","telefone":"(34) 91111-2222"}'
 
-
-
 GET (SELECT): curl -i http://localhost:3001/api/clientes/ID (NO ID -> substituir pelo número)
-
-
 
 PUT (UPDATE): curl -i -X PUT http://localhost:3001/api/clientes/ID -H "Content-Type: application/json" -d '{"nome":"Melissa Costa Caetano","documento":"65665665656","email":"melcaetano@gmail.com","telefone":"(34) 97777-8888"}'
 
-
-
 GET (SELECT): curl -i http://localhost:3001/api/clientes/ID (NO ID -> substituir pelo número)
-
-
 
 DELETE (DELETE): curl -i -X DELETE http://localhost:3001/api/clientes/ID do cliente
 
-
-
 GET (SELECT) -> curl -i http://localhost:3001/api/clientes/ID do cliente
-
-
 
 =====================================================================
 
 &#x20; COMANDOS DO PROJETO - CONTROLE DE VENCIMENTO DE NOTAS (TCC)
 
 =====================================================================
-
-
 
 ONDE RODAR CADA COISA
 
@@ -53,10 +33,6 @@ Terminal "bash backend"  ->  controleVencimentoNotas/backend
 Terminal "bash"          ->  controleVencimentoNotas
 
 &#x20;   Git e curl
-
-
-
-
 
 =====================================================================
 
@@ -79,8 +55,6 @@ code .               Abre a pasta atual no VS Code
 Ctrl + C             Para o programa que está rodando (ex.: o servidor)
 
 Seta para cima       Repete o último comando
-
-
 
 =====================================================================
 
@@ -106,13 +80,9 @@ node src/seed.js             Insere os clientes de exemplo
 
 npx kill-port 3001           Desliga o programa que ocupa a porta 3001
 
-
-
 Testar a validação de CPF direto no terminal:
 
 node -e "const v = require('./src/validacoes'); console.log(v.cpfValido('11144477735'))"
-
-
 
 =====================================================================
 
@@ -124,31 +94,21 @@ Listar clientes:
 
 curl -i http://localhost:3001/api/clientes
 
-
-
 Ver um cliente (troque o 1 pelo id):
 
 curl -i http://localhost:3001/api/clientes/1
-
-
 
 Cadastrar:
 
 curl -i -X POST http://localhost:3001/api/clientes -H "Content-Type: application/json" -d '{"nome":"Nome","documento":"11144477735","email":"nome@email.com","telefone":"(34) 90000-0000"}'
 
-
-
 Editar (envie TODOS os campos):
 
 curl -i -X PUT http://localhost:3001/api/clientes/1 -H "Content-Type: application/json" -d '{"nome":"Nome","documento":"11144477735","email":"nome@email.com","telefone":"(34) 91111-1111"}'
 
-
-
 Apagar:
 
 curl -i -X DELETE http://localhost:3001/api/clientes/1
-
-
 
 Partes do comando:
 
@@ -159,8 +119,6 @@ Partes do comando:
 \-H "Content-Type: application/json"   Avisa que os dados estão em JSON
 
 \-d '{...}'                            Os dados enviados, entre aspas simples
-
-
 
 =====================================================================
 
@@ -178,8 +136,6 @@ git config --global user.email "email"     Define o e-mail do autor
 
 git config --global --list                 Mostra a configuração
 
-
-
 Criar e ligar ao GitHub (uma vez só):
 
 git init                                   Transforma a pasta em repositório
@@ -193,8 +149,6 @@ git remote set-url origin URL              Troca o endereço do GitHub
 git remote -v                              Mostra o endereço configurado
 
 git push -u origin main                    Primeiro envio para o GitHub
-
-
 
 Dia a dia:
 
@@ -210,15 +164,9 @@ git log --oneline                          Lista o histórico de commits
 
 git commit --amend -m "mensagem"           Substitui o último commit
 
-
-
 Endereço do repositório:
 
 https://github.com/lcribeiro1976/controleVencimentoNotas
-
-
-
-
 
 =====================================================================
 
@@ -242,8 +190,6 @@ UPDATE ... SET ... WHERE ...      Altera linhas  (NUNCA sem WHERE)
 
 DELETE FROM ... WHERE ...         Apaga linhas   (NUNCA sem WHERE)
 
-
-
 Regras de coluna:
 
 PRIMARY KEY AUTOINCREMENT         Identificador numerado sozinho
@@ -251,8 +197,6 @@ PRIMARY KEY AUTOINCREMENT         Identificador numerado sozinho
 NOT NULL                          Campo obrigatório
 
 UNIQUE                            Valor não pode repetir
-
-
 
 Métodos do node:sqlite:
 
@@ -263,10 +207,6 @@ db.prepare(sql).all(...)          Devolve uma lista com todas as linhas
 db.prepare(sql).get(...)          Devolve um objeto (ou undefined)
 
 db.prepare(sql).run(...)          Devolve changes e lastInsertRowid
-
-
-
-
 
 =====================================================================
 
@@ -288,10 +228,6 @@ db.prepare(sql).run(...)          Devolve changes e lastInsertRowid
 
 500 Internal      Erro não tratado no programa
 
-
-
-
-
 =====================================================================
 
 7\. ERROS COMUNS E SOLUÇÕES
@@ -302,45 +238,30 @@ Cannot find module ...src/server.js
 
 &#x20;   -> terminal na pasta errada: cd backend
 
-
-
 EADDRINUSE: address already in use :::3001
 
 &#x20;   -> outro servidor ligado: Ctrl + C nele, ou npx kill-port 3001
-
-
 
 Could not connect to server (curl)
 
 &#x20;   -> o servidor não está ligado
 
-
-
 \[200\~curl: command not found
 
 &#x20;   -> problema ao colar: bind 'set enable-bracketed-paste off'
-
-
 
 UNIQUE constraint failed
 
 &#x20;   -> dado repetido (CPF ou e-mail já cadastrado)
 
-
-
 NOT NULL constraint failed
 
 &#x20;   -> campo obrigatório faltando
-
-
 
 Repository not found (git push)
 
 &#x20;   -> o repositório ainda não foi criado no GitHub
 
-
-
 Mudança no código não aparece
 
 &#x20;   -> arquivo não salvo (Ctrl + S) ou servidor sem --watch
-

@@ -42,3 +42,13 @@ db.exec(`
 
 // Disponibiliza o banco para os outros arquivos
 module.exports = db;
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS pagamentos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nota_id INTEGER NOT NULL REFERENCES notas(id),
+    data_pagamento TEXT NOT NULL,
+    valor_centavos INTEGER NOT NULL CHECK (valor_centavos > 0),
+    forma_pagamento TEXT
+  )
+`);
