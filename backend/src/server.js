@@ -204,29 +204,88 @@ app.post('/api/notas', (req, res) => {
   }
 });
 
+// Consulta base das notas, com pagamentos, saldo e status calculado.
+// Usada pela listagem e pelo painel, para a regra ficar num lugar só.
+const SQL_NOTAS = `
+  SELECT n.*, c.nome AS cliente_nome,
+    COALESCE(p.pago, 0) AS valor_pago_centavos,
+    n.valor_centavos - COALESCE(p.pago, 0) AS saldo_centavos,
+    CAST(julianday(n.data_vencimento) - julianday(date('now', 'localtime')) AS INTEGER) AS dias_para_vencer,
+    CASE
+      WHEN n.cancelada = 1 THEN 'cancelada'
+      WHEN COALESCE(p.pago, 0) >= n.valor_centavos THEN 'paga'
+      WHEN n.data_vencimento < date('now', 'localtime') THEN 'vencida'
+      WHEN n.data_vencimento <= date('now', 'localtime', '+7 days') THEN 'a_vencer'
+      ELSE 'em_aberto'
+    END AS status
+  FROM notas n
+  JOIN clientes c ON c.id = n.cliente_id
+  LEFT JOIN (
+    SELECT nota_id, SUM(valor_centavos) AS pago
+    FROM pagamentos
+    GROUP BY nota_id
+  ) p ON p.nota_id = n.id
+`;
+
 app.get('/api/notas', (req, res) => {
+  const filtros = [];
+  const valores = [];
+
+  if (req.query.status) {
+    filtros.push('status = ?');
+    valores.push(req.query.status);
+  }
+  if (req.query.cliente_id) {
+    filtros.push('cliente_id = ?');
+    valores.push(Number(req.query.cliente_id));
+  }
+
+  const where = filtros.length > 0 ? `WHERE ${filtros.join(' AND ')}` : '';
+
   const notas = db.prepare(`
-    SELECT n.*, c.nome AS cliente_nome,
-      COALESCE(p.pago, 0) AS valor_pago_centavos,
-      n.valor_centavos - COALESCE(p.pago, 0) AS saldo_centavos,
-      CAST(julianday(n.data_vencimento) - julianday(date('now', 'localtime')) AS INTEGER) AS dias_para_vencer,
-      CASE
-        WHEN n.cancelada = 1 THEN 'cancelada'
-        WHEN COALESCE(p.pago, 0) >= n.valor_centavos THEN 'paga'
-        WHEN n.data_vencimento < date('now', 'localtime') THEN 'vencida'
-        WHEN n.data_vencimento <= date('now', 'localtime', '+7 days') THEN 'a_vencer'
-        ELSE 'em_aberto'
-      END AS status
-    FROM notas n
-    JOIN clientes c ON c.id = n.cliente_id
-    LEFT JOIN (
-      SELECT nota_id, SUM(valor_centavos) AS pago
-      FROM pagamentos
-      GROUP BY nota_id
-    ) p ON p.nota_id = n.id
-    ORDER BY n.data_vencimento
-  `).all();
+    SELECT * FROM (${SQL_NOTAS})
+    ${where}
+    ORDER BY data_vencimento
+  `).all(...valores);
+
   res.json(notas);
+});
+
+// ---------- Painel ----------
+
+app.get('/api/painel', (req, res) => {
+  const resumo = db.prepare(`
+    SELECT
+      COALESCE(SUM(CASE WHEN status IN ('em_aberto', 'a_vencer', 'vencida') THEN saldo_centavos END), 0) AS total_a_receber_centavos,
+      COUNT(CASE WHEN status = 'vencida' THEN 1 END) AS qtd_vencidas,
+      COALESCE(SUM(CASE WHEN status = 'vencida' THEN saldo_centavos END), 0) AS total_vencido_centavos,
+      COUNT(CASE WHEN status = 'a_vencer' THEN 1 END) AS qtd_a_vencer,
+      COALESCE(SUM(CASE WHEN status = 'a_vencer' THEN saldo_centavos END), 0) AS total_a_vencer_centavos
+    FROM (${SQL_NOTAS})
+  `).get();
+
+  res.json({
+    ...resumo,
+    recebido_no_mes_centavos: recebido,
+    proximos_vencimentos: proximosVencimentos,
+  });
+});
+
+// ---------- Relatórios ----------
+
+app.get('/api/relatorios/clientes', (req, res) => {
+  const relatorio = db.prepare(`
+    SELECT cliente_id, cliente_nome,
+      COUNT(*) AS qtd_notas,
+      COALESCE(SUM(CASE WHEN status IN ('em_aberto', 'a_vencer', 'vencida') THEN saldo_centavos END), 0) AS total_a_receber_centavos,
+      COALESCE(SUM(CASE WHEN status = 'vencida' THEN saldo_centavos END), 0) AS total_vencido_centavos,
+      MAX(CASE WHEN status = 'vencida' THEN -dias_para_vencer END) AS maior_atraso_dias
+    FROM (${SQL_NOTAS})
+    GROUP BY cliente_id, cliente_nome
+    ORDER BY total_vencido_centavos DESC, total_a_receber_centavos DESC
+  `).all();
+
+  res.json(relatorio);
 });
 
 app.patch('/api/notas/:id/cancelar', exigirAdmin, (req, res) => {
