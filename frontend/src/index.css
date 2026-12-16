@@ -67,3 +67,51 @@ button:disabled {
   opacity: 0.6;
   cursor: default;
 }
+
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.indicador {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-left: 4px solid #2563eb;
+}
+
+.indicador span {
+  font-size: 14px;
+  color: #52606d;
+}
+
+.indicador strong {
+  font-size: 24px;
+}
+
+.indicador.vencida { border-left-color: #dc2626; }
+.indicador.a_vencer { border-left-color: #d97706; }
+.indicador.paga { border-left-color: #16a34a; }
+
+.tabela {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 10px 8px;
+  border-bottom: 1px solid #e4e7eb;
+}
+
+th {
+  font-size: 13px;
+  color: #52606d;
+}

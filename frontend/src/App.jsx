@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
 import Login from './Login';
+import Painel from './Painel';
 
 function App() {
   const [usuario, setUsuario] = useState(null);
@@ -42,7 +43,7 @@ function App() {
       </header>
 
       {usuario
-        ? <p>Bem-vindo, {usuario.nome}! As telas do sistema vêm nos próximos passos.</p>
+        ? <Painel />
         : <Login onEntrar={setUsuario} />}
     </main>
   );

@@ -264,6 +264,19 @@ app.get('/api/painel', (req, res) => {
     FROM (${SQL_NOTAS})
   `).get();
 
+  const { recebido } = db.prepare(`
+    SELECT COALESCE(SUM(valor_centavos), 0) AS recebido
+    FROM pagamentos
+    WHERE strftime('%Y-%m', data_pagamento) = strftime('%Y-%m', 'now', 'localtime')
+  `).get();
+
+  const proximosVencimentos = db.prepare(`
+    SELECT id, numero, cliente_nome, data_vencimento, saldo_centavos, dias_para_vencer
+    FROM (${SQL_NOTAS})
+    WHERE status = 'a_vencer'
+    ORDER BY data_vencimento
+  `).all();
+
   res.json({
     ...resumo,
     recebido_no_mes_centavos: recebido,
