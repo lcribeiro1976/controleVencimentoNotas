@@ -2,12 +2,19 @@ import { useEffect, useState } from 'react';
 import { api } from './api';
 import Login from './Login';
 import Painel from './Painel';
+import Notas from './Notas';
+
+const TELAS = [
+  { id: 'painel', nome: 'Painel' },
+  { id: 'notas', nome: 'Notas' },
+  { id: 'clientes', nome: 'Clientes' },
+];
 
 function App() {
   const [usuario, setUsuario] = useState(null);
   const [carregando, setCarregando] = useState(true);
+  const [tela, setTela] = useState('painel');
 
-  // Ao abrir a página: se já existe um token guardado, pergunta ao servidor quem é o usuário
   useEffect(() => {
     if (!localStorage.getItem('token')) {
       setCarregando(false);
@@ -27,24 +34,44 @@ function App() {
     }
     localStorage.removeItem('token');
     setUsuario(null);
+    setTela('painel');
   }
 
   if (carregando) return <main><p>Carregando...</p></main>;
+
+  if (!usuario) {
+    return (
+      <main>
+        <h1>Controle de Vencimento de Notas</h1>
+        <Login onEntrar={setUsuario} />
+      </main>
+    );
+  }
 
   return (
     <main>
       <header className="topo">
         <h1>Controle de Vencimento de Notas</h1>
-        {usuario && (
-          <div>
-            {usuario.nome} ({usuario.perfil}) <button onClick={sair}>Sair</button>
-          </div>
-        )}
+        <div>
+          {usuario.nome} ({usuario.perfil}) <button onClick={sair}>Sair</button>
+        </div>
       </header>
 
-      {usuario
-        ? <Painel />
-        : <Login onEntrar={setUsuario} />}
+      <nav className="menu">
+        {TELAS.map((t) => (
+          <button
+            key={t.id}
+            className={tela === t.id ? 'ativo' : ''}
+            onClick={() => setTela(t.id)}
+          >
+            {t.nome}
+          </button>
+        ))}
+      </nav>
+
+      {tela === 'painel' && <Painel />}
+      {tela === 'notas' && <Notas usuario={usuario} />}
+      {tela === 'clientes' && <p>A tela de clientes vem num próximo passo.</p>}
     </main>
   );
 }

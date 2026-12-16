@@ -265,3 +265,22 @@ Repository not found (git push)
 Mudança no código não aparece
 
 &#x20;   -> arquivo não salvo (Ctrl + S) ou servidor sem --watch
+
+## Como rodar o sistema
+
+Cada servidor fica em um terminal separado, todos abertos na raiz do projeto.
+
+| O que liga | Comando | Porta |
+|---|---|---|
+| Back-end | `npm run dev` | 3001 |
+| Front-end | `npm run front` | 5173 |
+| Recriar dados de exemplo | `npm run seed` | — |
+
+Depois de ligar os dois servidores, abrir http://localhost:5173 no navegador.
+
+## Usuários de teste (fictícios)
+
+| Perfil | E-mail | Senha |
+|---|---|---|
+| admin | admin@exemplo.com | admin123 |
+| operador | operador@exemplo.com | operador123 |
