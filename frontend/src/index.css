@@ -171,11 +171,19 @@ select {
 .selo.paga      { background: #dcfce7; color: #166534; }
 .selo.cancelada { background: #e5e7eb; color: #4b5563; }
 
-td.acoes,
 div.acoes {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
+  align-items: center;
+}
+
+td.acoes {
+  white-space: nowrap;
+}
+
+td.acoes button + button {
+  margin-left: 6px;
 }
 
 td.acoes button {
