@@ -3,6 +3,7 @@ import { api } from './api';
 import Login from './Login';
 import Painel from './Painel';
 import Notas from './Notas';
+import Clientes from './Clientes';
 
 const TELAS = [
   { id: 'painel', nome: 'Painel' },
@@ -71,7 +72,7 @@ function App() {
 
       {tela === 'painel' && <Painel />}
       {tela === 'notas' && <Notas usuario={usuario} />}
-      {tela === 'clientes' && <p>A tela de clientes vem num próximo passo.</p>}
+      {tela === 'clientes' && <Clientes usuario={usuario} />}
     </main>
   );
 }

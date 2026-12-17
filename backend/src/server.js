@@ -147,14 +147,16 @@ app.put('/api/clientes/:id', (req, res) => {
   }
 });
 
-// Apaga um cliente
 app.delete('/api/clientes/:id', exigirAdmin, (req, res) => {
-  const resultado = db.prepare('DELETE FROM clientes WHERE id = ?').run(req.params.id);
+  const { total } = db.prepare('SELECT COUNT(*) AS total FROM notas WHERE cliente_id = ?').get(req.params.id);
+  if (total > 0) {
+    return res.status(409).json({ erro: `Não é possível excluir: este cliente tem ${total} nota(s) cadastrada(s).` });
+  }
 
+  const resultado = db.prepare('DELETE FROM clientes WHERE id = ?').run(req.params.id);
   if (resultado.changes === 0) {
     return res.status(404).json({ erro: 'Cliente não encontrado.' });
   }
-
   res.status(204).end();
 });
 
