@@ -373,6 +373,13 @@ app.post('/api/logout', (req, res) => {
 });
 
 // Inicia o servidor na porta 3001
-app.listen(3001, () => {
-    console.log('Servidor rodando na porta 3001');
-});
+// app.listen(3001, () => {
+    //console.log('Servidor rodando na porta 3001');
+
+// Só liga o servidor quando este arquivo é executado diretamente (npm run dev).
+// Quando é importado pelos testes, apenas entrega o app.
+if (require.main === module) {
+  app.listen(3001, () => console.log('Servidor rodando na porta 3001'));
+};
+
+module.exports = app;

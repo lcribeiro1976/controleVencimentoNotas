@@ -6,7 +6,10 @@ const { DatabaseSync } = require('node:sqlite');
 
 // Monta o caminho do banco a partir da pasta deste arquivo (src),
 // subindo um nível: o banco fica sempre em backend/banco.sqlite
-const caminhoBanco = path.join(__dirname, '..', 'banco.sqlite');
+// const caminhoBanco = path.join(__dirname, '..', 'banco.sqlite');
+
+// Os testes usam um banco só na memória (BANCO=:memory:); o sistema usa o arquivo
+const caminhoBanco = process.env.BANCO || path.join(__dirname, '..', 'banco.sqlite');
 
 // Abre o arquivo do banco (se não existir, ele é criado)
 const db = new DatabaseSync(caminhoBanco);

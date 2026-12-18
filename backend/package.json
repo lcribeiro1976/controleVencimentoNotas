@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
   "dev": "node --watch --disable-warning=ExperimentalWarning src/server.js",
-  "seed": "node --disable-warning=ExperimentalWarning src/seed.js"
+  "seed": "node --disable-warning=ExperimentalWarning src/seed.js",
+  "test": "node --test --disable-warning=ExperimentalWarning"
   },
   "keywords": [],
   "author": "",

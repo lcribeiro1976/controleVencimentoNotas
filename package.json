@@ -4,6 +4,7 @@
   "scripts": {
     "dev": "npm run dev --prefix backend",
     "seed": "npm run seed --prefix backend",
-    "front": "npm run dev --prefix frontend"
+    "front": "npm run dev --prefix frontend",
+    "test": "npm test --prefix backend"
   }
 }
