@@ -275,6 +275,7 @@ Cada servidor fica em um terminal separado, todos abertos na raiz do projeto.
 | Back-end | `npm run dev` | 3001 |
 | Front-end | `npm run front` | 5173 |
 | Recriar dados de exemplo | `npm run seed` | — |
+| Testes | `npm test` |
 
 Depois de ligar os dois servidores, abrir http://localhost:5173 no navegador.
 
